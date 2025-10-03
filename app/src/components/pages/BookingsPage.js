@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Box, 
   Typography, 
@@ -33,16 +33,7 @@ export const BookingsPage = ({ isMobile = false }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/auth');
-      return;
-    }
-    
-    fetchBookings();
-  }, [isAuthenticated, token]);
-
-  const fetchBookings = async (isRefresh = false) => {
+  const fetchBookings = useCallback(async (isRefresh = false) => {
     try {
       if (isRefresh) {
         setRefreshing(true);
@@ -73,7 +64,16 @@ export const BookingsPage = ({ isMobile = false }) => {
         setLoading(false);
       }
     }
-  };
+  }, [isAuthenticated, token]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push('/auth');
+      return;
+    }
+    
+    fetchBookings();
+  }, [isAuthenticated, fetchBookings, router]);
 
   const getStatusColor = (status) => {
     switch (status) {

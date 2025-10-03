@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Box, Typography, IconButton, Card, CardContent, Tabs, Tab, Divider, Grid, Container } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -39,7 +39,7 @@ export const OurShipPage = ({ isMobile = false }) => {
   const [activeTab, setActiveTab] = useState(0);
   const [reviews, setReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
-  const { isAuthenticated, token } = useAuth ? useAuth() : { isAuthenticated: false, token: null };
+  const { isAuthenticated, token } = useAuth();
   const { openBookingDrawer } = useBookingDrawer();
 
   // Ship photos - 1.webp to 12.webp
@@ -58,11 +58,11 @@ export const OurShipPage = ({ isMobile = false }) => {
     '/12.webp',
   ];
 
-  const nextImage = () => {
+  const nextImage = useCallback(() => {
     setCurrentImageIndex((prevIndex) => 
       prevIndex === shipPhotos.length - 1 ? 0 : prevIndex + 1
     );
-  };
+  }, [shipPhotos.length]);
 
   const prevImage = () => {
     setCurrentImageIndex((prevIndex) => 
@@ -74,7 +74,7 @@ export const OurShipPage = ({ isMobile = false }) => {
   useEffect(() => {
     const interval = setInterval(nextImage, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [nextImage]);
 
   // Fetch reviews when Reviews tab is selected
   useEffect(() => {
@@ -613,7 +613,7 @@ export const OurShipPage = ({ isMobile = false }) => {
                                   mb: 1,
                                 }}
                               >
-                                "{review.comment}"
+                                &ldquo;{review.comment}&rdquo;
                               </Typography>
                               <Typography
                                 variant="caption"
@@ -1090,7 +1090,7 @@ export const OurShipPage = ({ isMobile = false }) => {
                                   mb: 1,
                                 }}
                               >
-                                "{review.comment}"
+                                &ldquo;{review.comment}&rdquo;
                               </Typography>
                               <Typography
                                 variant="caption"
