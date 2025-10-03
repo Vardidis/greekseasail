@@ -24,7 +24,7 @@ import { useRouter } from 'next/navigation';
 export const BookingDrawer = () => {
   const router = useRouter();
   const { isOpen, closeBookingDrawer } = useBookingDrawer();
-  const { isAuthenticated, token } = useAuth ? useAuth() : { isAuthenticated: false, token: null };
+  const { isAuthenticated, token } = useAuth();
   
   const [bookingData, setBookingData] = useState({
     service: 'daily',

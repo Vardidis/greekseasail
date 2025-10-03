@@ -64,7 +64,7 @@ export const BookingsPage = ({ isMobile = false }) => {
         setLoading(false);
       }
     }
-  }, [isAuthenticated, token]);
+  }, [token]);
 
   useEffect(() => {
     if (!isAuthenticated) {
