@@ -10,6 +10,17 @@ import { MongoClient } from 'mongodb';
 const MONGODB_URI = process.env.MONGODB_URI;
 const MONGODB_DB = process.env.MONGODB_DB || 'triada';
 
+/**
+ * Default export for Mongoose-style connection
+ * This is a no-op function since Mongoose models handle their own connection
+ * through the User model's connection initialization
+ */
+export default async function connectDB() {
+  // This is a no-op function since Mongoose models handle their own connection
+  // through the User model's connection initialization
+  return true;
+}
+
 // Connection options for security and performance (MongoDB v5 compatible)
 const options = {
   maxPoolSize: 10, // Maintain up to 10 socket connections

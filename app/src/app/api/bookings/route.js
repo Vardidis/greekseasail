@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
-import { getDatabase } from '../../../lib/mongodb';
+import connectDB from '../../../lib/mongodb';
+import Booking from '../../../models/Booking';
 
 export async function GET(request) {
   try {
+    await connectDB();
+
     // Get token from Authorization header
     const authHeader = request.headers.get('authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -16,9 +19,10 @@ export async function GET(request) {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const userId = decoded.userId;
 
-    // Connect to database
-    const db = await getDatabase();
-    const bookings = await db.collection('bookings').find({ userId }).sort({ createdAt: -1 }).toArray();
+    // Get bookings for the user
+    const bookings = await Booking.find({ user: userId })
+      .sort({ createdAt: -1 })
+      .lean();
 
     return NextResponse.json({ 
       success: true, 
@@ -26,12 +30,16 @@ export async function GET(request) {
         _id: booking._id,
         bookingNumber: booking.bookingNumber,
         service: booking.service,
-        timeOfDay: booking.timeOfDay,
+        timeSlot: booking.timeSlot,
+        cruiseType: booking.cruiseType,
         startDate: booking.startDate,
         endDate: booking.endDate,
-        totalPrice: booking.totalPrice,
-        status: booking.status || 'pending',
-        createdAt: booking.createdAt
+        price: booking.price,
+        status: booking.status,
+        paymentStatus: booking.paymentStatus,
+        paymentMethod: booking.paymentMethod,
+        createdAt: booking.createdAt,
+        updatedAt: booking.updatedAt,
       }))
     });
 
@@ -42,6 +50,9 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
     
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ 
+      error: 'Failed to fetch bookings',
+      message: error.message
+    }, { status: 500 });
   }
 }

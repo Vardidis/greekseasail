@@ -70,7 +70,7 @@ export const BaseLayout = ({ children }) => {
 
   return (
     <ThemeProvider theme={theme}>
-      <CssBaseline />
+      <CssBaseline enableColorScheme={false} />
       <Box
         sx={{
           fontFamily: poppins.style.fontFamily,

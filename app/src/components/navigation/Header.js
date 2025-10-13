@@ -14,6 +14,9 @@ import {
   useMediaQuery,
   Link,
   Drawer,
+  Dialog,
+  DialogTitle,
+  DialogContent,
   List,
   ListItem,
   ListItemButton,
@@ -42,6 +45,7 @@ export const Header = () => {
   const [anchorEl, setAnchorEl] = React.useState(null);
   const [menuAnchorEl, setMenuAnchorEl] = React.useState(null);
   const [settingsDrawerOpen, setSettingsDrawerOpen] = React.useState(false);
+  const [settingsDialogOpen, setSettingsDialogOpen] = React.useState(false);
   const [isScrolled, setIsScrolled] = React.useState(false);
   
   // Helper function to navigate with instant loading
@@ -72,6 +76,14 @@ export const Header = () => {
 
   const handleSettingsDrawerClose = () => {
     setSettingsDrawerOpen(false);
+  };
+
+  const handleSettingsDialogOpen = () => {
+    setSettingsDialogOpen(true);
+  };
+
+  const handleSettingsDialogClose = () => {
+    setSettingsDialogOpen(false);
   };
 
   // Scroll detection
@@ -369,7 +381,11 @@ export const Header = () => {
           {/* Settings - Always visible */}
           <MenuItem onClick={() => {
             handleProfileMenuClose();
-            handleSettingsDrawerOpen();
+            if (isMobile) {
+              handleSettingsDrawerOpen();
+            } else {
+              handleSettingsDialogOpen();
+            }
           }}>
             <Settings sx={{ mr: 1, color: '#4A90E2', fontSize: 20 }} />
             Settings
@@ -648,6 +664,189 @@ export const Header = () => {
           </List>
         </Box>
       </Drawer>
+
+      {/* Settings Dialog (Desktop) */}
+      <Dialog
+        open={settingsDialogOpen}
+        onClose={handleSettingsDialogClose}
+        maxWidth="sm"
+        fullWidth
+        sx={{
+          '& .MuiDialog-paper': {
+            borderRadius: 3,
+            fontFamily: 'Poppins, sans-serif',
+            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)',
+          },
+        }}
+      >
+        <DialogTitle
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            pt: 3,
+            pb: 2,
+          }}
+        >
+          <Settings sx={{ color: '#4A90E2', fontSize: 28, mr: 1.5 }} />
+          <Typography 
+            variant="h5" 
+            sx={{ 
+              fontFamily: 'Poppins, sans-serif',
+              fontWeight: 700,
+              background: 'linear-gradient(135deg, #4A90E2 0%, #357ABD 100%)',
+              backgroundClip: 'text',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              letterSpacing: '0.5px',
+            }}
+          >
+            Ρυθμίσεις
+          </Typography>
+        </DialogTitle>
+        
+        <Divider sx={{ borderColor: 'rgba(74, 144, 226, 0.2)' }} />
+        
+        <DialogContent sx={{ px: 3, py: 2 }}>
+          <List>
+            <ListItem disablePadding sx={{ mb: 0.5 }}>
+              <ListItemButton
+                onClick={handleSettingsDialogClose}
+                sx={{
+                  borderRadius: 2,
+                  py: 1.5,
+                  px: 2,
+                  display: 'flex',
+                  alignItems: 'center',
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    backgroundColor: 'rgba(74, 144, 226, 0.08)',
+                    transform: 'scale(1.02)',
+                    boxShadow: '0 4px 12px rgba(74, 144, 226, 0.2)',
+                  },
+                }}
+              >
+                <ListItemIcon sx={{ minWidth: 40 }}>
+                  <Language sx={{ color: '#4A90E2', fontSize: 22 }} />
+                </ListItemIcon>
+                <ListItemText 
+                  primary="Γλώσσα"
+                  sx={{
+                    '& .MuiListItemText-primary': {
+                      fontFamily: 'Poppins, sans-serif',
+                      fontWeight: 600,
+                      color: '#4A90E2',
+                      fontSize: '1rem',
+                    },
+                  }}
+                />
+              </ListItemButton>
+            </ListItem>
+
+            <ListItem disablePadding sx={{ mb: 0.5 }}>
+              <ListItemButton
+                onClick={handleSettingsDialogClose}
+                sx={{
+                  borderRadius: 2,
+                  py: 1.5,
+                  px: 2,
+                  display: 'flex',
+                  alignItems: 'center',
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    backgroundColor: 'rgba(74, 144, 226, 0.08)',
+                    transform: 'scale(1.02)',
+                    boxShadow: '0 4px 12px rgba(74, 144, 226, 0.2)',
+                  },
+                }}
+              >
+                <ListItemIcon sx={{ minWidth: 40 }}>
+                  <Notifications sx={{ color: '#4A90E2', fontSize: 22 }} />
+                </ListItemIcon>
+                <ListItemText 
+                  primary="Ειδοποιήσεις"
+                  sx={{
+                    '& .MuiListItemText-primary': {
+                      fontFamily: 'Poppins, sans-serif',
+                      fontWeight: 600,
+                      color: '#4A90E2',
+                      fontSize: '1rem',
+                    },
+                  }}
+                />
+              </ListItemButton>
+            </ListItem>
+
+            <ListItem disablePadding sx={{ mb: 0.5 }}>
+              <ListItemButton
+                onClick={handleSettingsDialogClose}
+                sx={{
+                  borderRadius: 2,
+                  py: 1.5,
+                  px: 2,
+                  display: 'flex',
+                  alignItems: 'center',
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    backgroundColor: 'rgba(74, 144, 226, 0.08)',
+                    transform: 'scale(1.02)',
+                    boxShadow: '0 4px 12px rgba(74, 144, 226, 0.2)',
+                  },
+                }}
+              >
+                <ListItemIcon sx={{ minWidth: 40 }}>
+                  <Help sx={{ color: '#4A90E2', fontSize: 22 }} />
+                </ListItemIcon>
+                <ListItemText 
+                  primary="Βοήθεια"
+                  sx={{
+                    '& .MuiListItemText-primary': {
+                      fontFamily: 'Poppins, sans-serif',
+                      fontWeight: 600,
+                      color: '#4A90E2',
+                      fontSize: '1rem',
+                    },
+                  }}
+                />
+              </ListItemButton>
+            </ListItem>
+
+            <ListItem disablePadding sx={{ mb: 0.5 }}>
+              <ListItemButton
+                onClick={handleSettingsDialogClose}
+                sx={{
+                  borderRadius: 2,
+                  py: 1.5,
+                  px: 2,
+                  display: 'flex',
+                  alignItems: 'center',
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    backgroundColor: 'rgba(74, 144, 226, 0.08)',
+                    transform: 'scale(1.02)',
+                    boxShadow: '0 4px 12px rgba(74, 144, 226, 0.2)',
+                  },
+                }}
+              >
+                <ListItemIcon sx={{ minWidth: 40 }}>
+                  <Info sx={{ color: '#4A90E2', fontSize: 22 }} />
+                </ListItemIcon>
+                <ListItemText 
+                  primary="Σχετικά"
+                  sx={{
+                    '& .MuiListItemText-primary': {
+                      fontFamily: 'Poppins, sans-serif',
+                      fontWeight: 600,
+                      color: '#4A90E2',
+                      fontSize: '1rem',
+                    },
+                  }}
+                />
+              </ListItemButton>
+            </ListItem>
+          </List>
+        </DialogContent>
+      </Dialog>
     </AppBar>
   );
 };

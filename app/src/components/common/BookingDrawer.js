@@ -28,7 +28,8 @@ export const BookingDrawer = () => {
   
   const [bookingData, setBookingData] = useState({
     service: 'daily',
-    timeOfDay: '',
+    cruiseType: '',
+    timeSlot: '',
     startDate: '',
     endDate: '',
   });
@@ -39,8 +40,35 @@ export const BookingDrawer = () => {
     return d;
   });
 
+  const [unavailableDates, setUnavailableDates] = useState([]);
+  const [partiallyAvailableDates, setPartiallyAvailableDates] = useState([]);
+  const [availableTimeSlots, setAvailableTimeSlots] = useState({ morning: true, evening: true });
   const [isScrolled, setIsScrolled] = useState(false);
   const contentRef = React.useRef(null);
+
+  // Fetch unavailable dates when month changes
+  React.useEffect(() => {
+    const fetchUnavailableDates = async () => {
+      try {
+        const year = calendarMonth.getFullYear();
+        const month = calendarMonth.getMonth();
+        const startDate = new Date(year, month, 1).toISOString().split('T')[0];
+        const endDate = new Date(year, month + 1, 0).toISOString().split('T')[0];
+
+        const response = await fetch(`/api/availability/dates?startDate=${startDate}&endDate=${endDate}`);
+        const data = await response.json();
+        
+        if (data.success) {
+          setUnavailableDates(data.unavailableDates || []);
+          setPartiallyAvailableDates(data.partiallyAvailableDates || []);
+        }
+      } catch (error) {
+        console.error('Error fetching unavailable dates:', error);
+      }
+    };
+
+    fetchUnavailableDates();
+  }, [calendarMonth]);
 
   React.useEffect(() => {
     const handleScroll = () => {
@@ -76,12 +104,15 @@ export const BookingDrawer = () => {
       service: newService,
       startDate: '',
       endDate: '',
-      timeOfDay: newService === 'daily' ? bookingData.timeOfDay : '',
+      cruiseType: '',
+      timeSlot: '',
     });
   };
 
-  const handleTimeOfDayChange = (time) => {
-    setBookingData({ ...bookingData, timeOfDay: time, startDate: '', endDate: '' });
+  const handleCruiseTypeChange = (type) => {
+    // Map cruise type to time slot: day -> morning (9:30-14:30), night -> evening (18:00-21:00)
+    const timeSlot = type === 'day' ? 'morning' : 'evening';
+    setBookingData({ ...bookingData, cruiseType: type, timeSlot, startDate: '', endDate: '' });
   };
 
   const handleCheckout = async () => {
@@ -96,7 +127,7 @@ export const BookingDrawer = () => {
       return;
     }
 
-    if (bookingData.service === 'daily' && !bookingData.timeOfDay) {
+    if (bookingData.service === 'daily' && !bookingData.cruiseType) {
       alert('Παρακαλώ επιλέξτε Ημέρα ή Βράδυ για την ημερήσια κρουαζιέρα.');
       return;
     }
@@ -112,15 +143,16 @@ export const BookingDrawer = () => {
         'Authorization': `Bearer ${token}`
       };
       
-      // Temporarily bypass Stripe - create booking directly
+      // Create booking with availability validation
       const res = await fetch('/api/bookings/create', {
         method: 'POST',
         headers,
         body: JSON.stringify({ 
           service: bookingData.service, 
+          cruiseType: bookingData.cruiseType,
+          timeSlot: bookingData.timeSlot,
           startDate: bookingData.startDate, 
           endDate: bookingData.endDate,
-          timeOfDay: bookingData.timeOfDay
         })
       });
       
@@ -148,16 +180,57 @@ export const BookingDrawer = () => {
     for (let i = 0; i < startWeekday; i++) days.push(null);
     for (let d = 1; d <= daysInMonth; d++) days.push(new Date(year, month, d));
 
-    const handleSelectDay = (dayDate) => {
+    const handleSelectDay = async (dayDate) => {
       if (!dayDate) return;
       const sel = formatDate(dayDate);
+      
+      // Check if date is unavailable
+      if (unavailableDates.includes(sel)) {
+        alert('Αυτή η ημερομηνία δεν είναι διαθέσιμη.');
+        return;
+      }
+      
       if (bookingData.service === 'weekly') {
         const end = new Date(dayDate);
         end.setDate(end.getDate() + 6);
         const endStr = formatDate(end);
-        setBookingData({ ...bookingData, startDate: sel, endDate: endStr });
+        
+        // Check availability for weekly booking
+        try {
+          const response = await fetch(`/api/availability?service=weekly&startDate=${sel}&endDate=${endStr}`);
+          const data = await response.json();
+          
+          if (!data.available) {
+            alert(data.reason || 'Οι επιλεγμένες ημερομηνίες δεν είναι διαθέσιμες για εβδομαδιαία κρουαζιέρα.');
+            return;
+          }
+          
+          setBookingData({ ...bookingData, startDate: sel, endDate: endStr });
+        } catch (error) {
+          console.error('Error checking availability:', error);
+          alert('Σφάλμα ελέγχου διαθεσιμότητας.');
+        }
       } else {
-        setBookingData({ ...bookingData, startDate: sel, endDate: sel });
+        // For daily cruise, fetch available time slots for this date
+        try {
+          const response = await fetch('/api/availability', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date: sel })
+          });
+          const data = await response.json();
+          
+          if (!data.available) {
+            alert(data.reason || 'Αυτή η ημερομηνία δεν είναι διαθέσιμη.');
+            return;
+          }
+          
+          setAvailableTimeSlots({ morning: data.morning, evening: data.evening });
+          setBookingData({ ...bookingData, startDate: sel, endDate: sel });
+        } catch (error) {
+          console.error('Error checking time slots:', error);
+          alert('Σφάλμα ελέγχου διαθεσιμότητας.');
+        }
       }
     };
 
@@ -185,10 +258,14 @@ export const BookingDrawer = () => {
             const isEnd = dStr && bookingData.endDate && dStr === bookingData.endDate;
             const inRange = dStr && isBetween(dStr, bookingData.startDate, bookingData.endDate);
             const selected = isStart || isEnd || inRange;
+            const isUnavailable = dStr && unavailableDates.includes(dStr);
+            const isPartial = dStr && partiallyAvailableDates.includes(dStr) && !isUnavailable;
+            const isPast = !isEmpty && d < new Date(new Date().setHours(0, 0, 0, 0));
+            
             return (
               <Box
                 key={idx}
-                onClick={() => handleSelectDay(d)}
+                onClick={() => !isUnavailable && !isPast && handleSelectDay(d)}
                 sx={{
                   width: 36,
                   height: 36,
@@ -196,13 +273,27 @@ export const BookingDrawer = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  cursor: isEmpty ? 'default' : 'pointer',
-                  backgroundColor: selected ? 'rgba(74, 144, 226, 0.15)' : 'transparent',
-                  color: isEmpty ? 'transparent' : selected ? '#2E6DA4' : '#333',
-                  border: selected ? '1px solid rgba(74, 144, 226, 0.4)' : '1px solid transparent',
+                  position: 'relative',
+                  cursor: isEmpty || isUnavailable || isPast ? 'not-allowed' : 'pointer',
+                  backgroundColor: selected ? 'rgba(74, 144, 226, 0.15)' : isUnavailable ? 'rgba(255, 0, 0, 0.05)' : 'transparent',
+                  color: isEmpty ? 'transparent' : isPast ? '#ccc' : isUnavailable ? '#ff6b6b' : selected ? '#2E6DA4' : '#333',
+                  border: selected ? '1px solid rgba(74, 144, 226, 0.4)' : isUnavailable ? '1px solid rgba(255, 0, 0, 0.2)' : '1px solid transparent',
                   margin: '0 auto',
-                  '&:hover': !isEmpty ? { backgroundColor: 'rgba(74, 144, 226, 0.08)' } : {},
+                  opacity: isPast || isUnavailable ? 0.5 : 1,
+                  textDecoration: isUnavailable ? 'line-through' : 'none',
+                  '&:hover': !isEmpty && !isUnavailable && !isPast ? { backgroundColor: 'rgba(74, 144, 226, 0.08)' } : {},
                   userSelect: 'none',
+                  '&::after': isPartial ? {
+                    content: '""',
+                    position: 'absolute',
+                    bottom: 2,
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    width: 4,
+                    height: 4,
+                    borderRadius: '50%',
+                    backgroundColor: '#FFD700',
+                  } : {},
                 }}
               >
                 {!isEmpty ? d.getDate() : ''}
@@ -221,7 +312,7 @@ export const BookingDrawer = () => {
       onClose={closeBookingDrawer}
       PaperProps={{
         sx: {
-          width: { xs: '100%', sm: 380 },
+          width: { xs: '100%', sm: 480, md: 520 },
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
@@ -276,12 +367,16 @@ export const BookingDrawer = () => {
           <Box sx={{ mb: 1.5, opacity: 0, transform: 'translateY(4px)', animation: 'fadeInUp 300ms ease forwards' }}>
             <Grid container spacing={1}>
               {[
-                { key: 'day', label: 'Ημέρα', img: '/2025-05-22.webp', duration: '5 ώρες', time: '9:30μμ – 2:30πμ', price: '450€' },
-                { key: 'night', label: 'Βράδυ', img: '/2025-05-24.jpg', duration: '3 ώρες', time: 'Απόγευμα έως ηλιοβασίλεμα', price: '300€' },
-              ].map((opt, i) => (
+                { key: 'day', label: 'Ημέρα', img: '/2025-05-22.webp', duration: '5 ώρες', time: '9:30πμ – 2:30μμ', price: '450€', timeSlot: 'morning' },
+                { key: 'night', label: 'Βράδυ', img: '/2025-05-24.jpg', duration: '3 ώρες', time: '6:00μμ – 9:00μμ', price: '300€', timeSlot: 'evening' },
+              ].map((opt, i) => {
+                const isAvailable = opt.timeSlot === 'morning' ? availableTimeSlots.morning : availableTimeSlots.evening;
+                const isDisabled = bookingData.startDate && !isAvailable;
+                
+                return (
                 <Grid item xs={6} key={opt.key} sx={{ display: 'flex' }}>
                 <Box
-                  onClick={() => handleTimeOfDayChange(opt.key)}
+                  onClick={() => !isDisabled && handleCruiseTypeChange(opt.key)}
                   sx={{
                     position: 'relative',
                     height: '100%',
@@ -290,11 +385,12 @@ export const BookingDrawer = () => {
                     flexDirection: 'column',
                     borderRadius: 2,
                     overflow: 'hidden',
-                    cursor: 'pointer',
-                    border: bookingData.timeOfDay === opt.key
+                    cursor: isDisabled ? 'not-allowed' : 'pointer',
+                    opacity: isDisabled ? 0.4 : 1,
+                    border: bookingData.cruiseType === opt.key
                       ? '2px solid #4A90E2'
                       : '1px solid rgba(74, 144, 226, 0.2)',
-                    boxShadow: bookingData.timeOfDay === opt.key
+                    boxShadow: bookingData.cruiseType === opt.key
                       ? '0 6px 16px rgba(74, 144, 226, 0.25)'
                       : '0 2px 8px rgba(0,0,0,0.06)',
                     transition: 'all 0.2s ease',
@@ -330,7 +426,8 @@ export const BookingDrawer = () => {
                   </Box>
                 </Box>
               </Grid>
-              ))}
+                );
+              })}
             </Grid>
           </Box>
         )}
@@ -338,10 +435,10 @@ export const BookingDrawer = () => {
       </FormControl>
 
       {/* Dates - Calendar Section (fade-in on service or day/night selection) */}
-      {(bookingData.service === 'weekly' || (bookingData.service === 'daily' && bookingData.timeOfDay)) && (
+      {(bookingData.service === 'weekly' || (bookingData.service === 'daily' && bookingData.cruiseType)) && (
         <FormControl fullWidth sx={{ mb: 2 }}>
           <FormLabel sx={{ fontFamily: 'Poppins, sans-serif', color: '#333', fontWeight: 700 }}>Ημερομηνία</FormLabel>
-          <Box key={`${bookingData.service}-${bookingData.timeOfDay || ''}`} sx={{ mt: 1, opacity: 0, transform: 'translateY(4px)', animation: 'fadeInUp 300ms ease forwards' }}>
+          <Box key={`${bookingData.service}-${bookingData.cruiseType || ''}`} sx={{ mt: 1, opacity: 0, transform: 'translateY(4px)', animation: 'fadeInUp 300ms ease forwards' }}>
             {renderCalendar()}
             {/* Selected dates */}
             <Typography sx={{ mt: 1, fontSize: '0.85rem', color: '#333', fontFamily: 'Poppins, sans-serif', fontWeight: 600 }}>
