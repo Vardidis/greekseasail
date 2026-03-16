@@ -24,7 +24,7 @@ import {
   ListItemIcon,
   Divider,
 } from '@mui/material';
-import { Menu as MenuIcon, Person, Home, RoomService, Phone, Login, AccountCircle, BookOnline, Logout, Settings, Language, Notifications, Help, Info } from '@mui/icons-material';
+import { Menu as MenuIcon, Person, Home, Phone, Login, AccountCircle, BookOnline, Logout, Settings, Language, Notifications, Help, Info } from '@mui/icons-material';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../hooks/useAuth';
@@ -99,7 +99,6 @@ export const Header = () => {
 
   const navigationItems = [
     { label: 'Αρχική', href: '/', icon: Home },
-    { label: 'Υπηρεσίες', href: '/services', icon: RoomService },
     { label: 'Επικοινωνία', href: '/contact', icon: Phone },
   ];
 

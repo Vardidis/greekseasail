@@ -4,6 +4,7 @@ import React from 'react';
 import { Box, Container, Grid } from '@mui/material';
 import { Header } from '../navigation/Header';
 import { Footer } from '../navigation/Footer';
+import { MobileBottomNav } from '../navigation/MobileBottomNav';
 import { ErrorBoundary } from '../common/ErrorBoundary';
 import { LoadingProvider } from '../common/LoadingProvider';
 
@@ -49,7 +50,7 @@ export const AppLayout = ({ children, showHeader = true, showFooter = true }) =>
 
 /**
  * MobileAppLayout Component
- * Single Responsibility: Mobile-specific layout with touch-friendly spacing
+ * Single Responsibility: Mobile-specific layout with bottom navigation
  */
 export const MobileAppLayout = ({ children }) => {
   return (
@@ -65,10 +66,10 @@ export const MobileAppLayout = ({ children }) => {
           WebkitTouchCallout: 'none',
           WebkitUserSelect: 'none',
           userSelect: 'none',
+          position: 'relative',
+          paddingBottom: '64px', // Space for bottom navigation
         }}
       >
-        <Header />
-        
         <Box
           component="main"
           sx={{
@@ -76,12 +77,13 @@ export const MobileAppLayout = ({ children }) => {
             width: '100%',
             px: 0, // No padding for mobile
             m: 0,
+            overflowX: 'hidden',
           }}
         >
           {children}
         </Box>
         
-        <Footer />
+        <MobileBottomNav />
       </Box>
     </LoadingProvider>
   );

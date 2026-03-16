@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import connectDB from '../../../lib/mongodb';
+import mongoose from 'mongoose';
 import Booking from '../../../models/Booking';
 
 /**
@@ -13,7 +13,18 @@ import Booking from '../../../models/Booking';
  */
 export async function GET(request) {
   try {
-    await connectDB();
+    // Ensure Mongoose is connected
+    if (mongoose.connection.readyState !== 1) {
+      await mongoose.connect(process.env.MONGODB_URI, {
+        maxPoolSize: 10,
+        serverSelectionTimeoutMS: 30000,
+        socketTimeoutMS: 45000,
+        connectTimeoutMS: 30000,
+        authSource: 'admin',
+        tls: true,
+        tlsAllowInvalidCertificates: false,
+      });
+    }
 
     const { searchParams } = new URL(request.url);
     const service = searchParams.get('service');
@@ -100,7 +111,18 @@ export async function GET(request) {
  */
 export async function POST(request) {
   try {
-    await connectDB();
+    // Ensure Mongoose is connected
+    if (mongoose.connection.readyState !== 1) {
+      await mongoose.connect(process.env.MONGODB_URI, {
+        maxPoolSize: 10,
+        serverSelectionTimeoutMS: 30000,
+        socketTimeoutMS: 45000,
+        connectTimeoutMS: 30000,
+        authSource: 'admin',
+        tls: true,
+        tlsAllowInvalidCertificates: false,
+      });
+    }
 
     const body = await request.json();
     const { date } = body;

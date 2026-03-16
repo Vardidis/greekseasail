@@ -2,9 +2,9 @@
 
 import React, { useState } from 'react';
 import { Box, Typography, Link, TextField, Button, Grid, Divider, Dialog, DialogTitle, DialogContent, DialogActions, Container } from '@mui/material';
-import { Header } from '../../components/navigation/Header';
 import { Email, Phone, LocationOn, Send, CheckCircleOutline, ErrorOutline } from '@mui/icons-material';
 import { useDeviceDetection } from '../../utils/deviceDetection';
+import { MobileAppLayout, DesktopAppLayout } from '../../components/layouts/AppLayout';
 
 export default function ContactPage() {
   const { isMobile } = useDeviceDetection();
@@ -12,13 +12,9 @@ export default function ContactPage() {
   const [errorOpen, setErrorOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: '#eceff3' }}>
-      <Header />
-
-      <Box component="main" sx={{ flexGrow: 1, px: 0, py: isMobile ? 2 : 4 }}>
-        {/* Title */}
-        <Box sx={{ px: '1rem', mb: isMobile ? 2 : 3, textAlign: 'center' }}>
+  const content = (
+    <>
+      <Box sx={{ px: '1rem', mb: isMobile ? 2 : 3, textAlign: 'center' }}>
           <Typography
             variant={isMobile ? 'h5' : 'h4'}
             sx={{
@@ -336,8 +332,24 @@ export default function ContactPage() {
             </Grid>
           </Grid>
         </Box>
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <MobileAppLayout>
+        <Box sx={{ backgroundColor: '#eceff3', minHeight: '100vh', py: 2 }}>
+          {content}
+        </Box>
+      </MobileAppLayout>
+    );
+  }
+
+  return (
+    <DesktopAppLayout>
+      <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: '#eceff3' }}>
+        {content}
       </Box>
-      {/* No Footer on contact page as requested */}
-    </Box>
+    </DesktopAppLayout>
   );
 }

@@ -28,17 +28,7 @@ export const Footer = () => {
       links: [
         { label: 'Αρχική', href: '/' },
         { label: 'Κρατήσεις', href: '/bookings' },
-        { label: 'Υπηρεσίες', href: '/services' },
         { label: 'Επικοινωνία', href: '/contact' },
-      ]
-    },
-    {
-      title: 'Υπηρεσίες',
-      links: [
-        { label: 'Κρατήσεις', href: '/bookings' },
-        { label: 'Διαχείριση', href: '/manage' },
-        { label: 'Αναφορές', href: '/reports' },
-        { label: 'Βοήθεια', href: '/help' },
       ]
     },
     {
@@ -48,6 +38,7 @@ export const Footer = () => {
         { label: 'Πολιτική Απορρήτου', href: '/privacy' },
         { label: 'Cookies', href: '/cookies' },
         { label: 'GDPR', href: '/gdpr' },
+        { label: 'Οικονομικά στοιχεία', href: '/financial-statements' },
       ]
     }
   ];
